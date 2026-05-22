@@ -999,28 +999,6 @@ export async function spawnSubagentDirect(
     maxSpawnDepth,
   });
 
-  // Inject workspace skills into sub-agent system prompt
-  try {
-    const skillsWorkspaceDir = spawnedMetadata.workspaceDir ?? resolveAgentDir(cfg, targetAgentId);
-    if (skillsWorkspaceDir) {
-      const skillEntries = loadWorkspaceSkillEntries(skillsWorkspaceDir, {
-        config: cfg,
-        agentId: targetAgentId,
-      });
-      const skillsPrompt = resolveSkillsPromptForRun({
-        entries: skillEntries,
-        config: cfg,
-        workspaceDir: skillsWorkspaceDir,
-        agentId: targetAgentId,
-      });
-      if (skillsPrompt) {
-        childSystemPrompt = `${childSystemPrompt}\n\n${skillsPrompt}`;
-      }
-    }
-  } catch {
-    // Skills injection failure must not block sub-agent spawn
-  }
-
   let retainOnSessionKeep = false;
   let attachmentsReceipt:
     | {
@@ -1084,6 +1062,29 @@ export async function spawnSubagentDirect(
         targetAgentId !== requesterAgentId ? undefined : toolSpawnMetadata.workspaceDir,
     }),
   });
+
+  // Inject workspace skills into sub-agent system prompt
+  try {
+    const skillsWorkspaceDir = spawnedMetadata.workspaceDir ?? resolveAgentDir(cfg, targetAgentId);
+    if (skillsWorkspaceDir) {
+      const skillEntries = loadWorkspaceSkillEntries(skillsWorkspaceDir, {
+        config: cfg,
+        agentId: targetAgentId,
+      });
+      const skillsPrompt = resolveSkillsPromptForRun({
+        entries: skillEntries,
+        config: cfg,
+        workspaceDir: skillsWorkspaceDir,
+        agentId: targetAgentId,
+      });
+      if (skillsPrompt) {
+        childSystemPrompt = `${childSystemPrompt}\n\n${skillsPrompt}`;
+      }
+    }
+  } catch {
+    // Skills injection failure must not block sub-agent spawn
+  }
+
   const spawnLineagePatchError = await patchChildSession({
     spawnedBy: spawnedByKey,
     ...(spawnedMetadata.workspaceDir ? { spawnedWorkspaceDir: spawnedMetadata.workspaceDir } : {}),
