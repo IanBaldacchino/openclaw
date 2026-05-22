@@ -140,6 +140,9 @@ const LLM_SPECIAL_TOKEN_LITERALS = [
   "<|message|>",
   "<|return|>",
   "<|call|>",
+  // Gemma 4
+  "<|channel>",
+  "<channel|>",
   // Gemma
   "<start_of_turn>",
   "<end_of_turn>",

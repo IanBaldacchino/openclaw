@@ -208,6 +208,8 @@ export async function resolveTelegramInboundBody(params: {
   const needsPreflightTranscription =
     hasAudio &&
     !hasUserText &&
+    !(cfg?.channels?.telegram as unknown as { disableAudioPreflight?: boolean })
+      ?.disableAudioPreflight &&
     (!isGroup ||
       (requireMention &&
         mentionRegexes.length > 0 &&

@@ -275,6 +275,12 @@ export const TelegramAccountSchemaBase = z
       ),
     pollingStallThresholdMs: z.number().int().min(30_000).max(600_000).optional(),
     retry: RetryConfigSchema,
+    disableAudioPreflight: z
+      .boolean()
+      .optional()
+      .describe(
+        "If true, skip automatic voice-note transcription for all inbound audio including DMs.",
+      ),
     network: z
       .object({
         autoSelectFamily: z.boolean().optional(),

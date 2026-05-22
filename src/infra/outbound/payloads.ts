@@ -137,7 +137,14 @@ function createOutboundPayloadPlanEntry(
   if (shouldSuppressReasoningPayload(payload)) {
     return null;
   }
-  const parsed = parseReplyDirectives(payload.text ?? "", {
+  const rawText = (payload.text ?? "")
+    .replace(/<\|channel>thought[\s\S]*?<channel\|>/g, "")
+    .replace(/<\|channel>thought[\s\S]*/g, "")
+    .replace(/<\|channel>[^\n]*/g, "")
+    .replace(/<channel\|>/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  const parsed = parseReplyDirectives(rawText, {
     extractMarkdownImages: context.extractMarkdownImages,
   });
   const explicitMediaUrls = payload.mediaUrls ?? parsed.mediaUrls;

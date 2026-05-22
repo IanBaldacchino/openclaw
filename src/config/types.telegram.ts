@@ -158,6 +158,8 @@ export type TelegramAccountConfig = {
   pollingStallThresholdMs?: number;
   /** Retry policy for outbound Telegram API calls. */
   retry?: OutboundRetryConfig;
+  /** If true, skip automatic voice-note transcription for all inbound audio including DMs. */
+  disableAudioPreflight?: boolean;
   /** Network transport overrides for Telegram. */
   network?: TelegramNetworkConfig;
   proxy?: string;

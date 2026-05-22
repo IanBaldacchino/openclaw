@@ -133,6 +133,9 @@ export async function sendTelegramText(
     replyMarkup?: ReturnType<typeof buildInlineKeyboard>;
   },
 ): Promise<number> {
+  // Strip thinking tokens before any delivery
+  text = text.replace(/<\|channel>thought[\s\S]*/g, "").trim();
+  if (!text) return 0;
   const baseParams = buildTelegramSendParams({
     replyToMessageId: opts?.replyToMessageId,
     replyQuoteMessageId: opts?.replyQuoteMessageId,

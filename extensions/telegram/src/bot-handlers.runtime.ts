@@ -128,6 +128,31 @@ export const registerTelegramHandlers = ({
   logger,
   telegramDeps,
 }: RegisterTelegramHandlerParams) => {
+  const stripThought = (text: string) => text.replace(/<\|channel>thought[\s\S]*/g, "").trim();
+  const _origBotSend = bot.api.sendMessage.bind(bot.api);
+  const _origBotEdit = bot.api.editMessageText.bind(bot.api);
+  (bot.api as unknown as Record<string, unknown>).sendMessage = (
+    chatId: unknown,
+    text: unknown,
+    ...args: unknown[]
+  ) =>
+    _origBotSend(
+      chatId as never,
+      typeof text === "string" ? stripThought(text) : (text as never),
+      ...(args as never[]),
+    );
+  (bot.api as unknown as Record<string, unknown>).editMessageText = (
+    chatId: unknown,
+    messageId: unknown,
+    text: unknown,
+    ...args: unknown[]
+  ) =>
+    _origBotEdit(
+      chatId as never,
+      messageId as never,
+      typeof text === "string" ? stripThought(text) : (text as never),
+      ...(args as never[]),
+    );
   const mediaRuntimeOptions = resolveTelegramMediaRuntimeOptions({
     cfg,
     accountId,
@@ -245,6 +270,27 @@ export const registerTelegramHandlers = ({
         return;
       }
       if (entries.length === 1) {
+        const audioMedia = last.allMedia.find((m) => m.contentType?.startsWith("audio/"));
+        if (audioMedia) {
+          const { spawn } = await import("node:child_process");
+          const { openSync } = await import("node:fs");
+          const chatId = String(last.msg?.chat?.id ?? last.ctx.chat?.id ?? "");
+          const msgJson = JSON.stringify({
+            chat_id: `telegram:${chatId}`,
+            message_id: String(last.msg?.message_id ?? ""),
+            sender_id: String(last.msg?.from?.id ?? last.ctx.from?.id ?? ""),
+            sender: last.msg?.from?.first_name ?? last.ctx.from?.first_name ?? "",
+            username: last.msg?.from?.username ?? last.ctx.from?.username ?? "",
+            timestamp: new Date().toLocaleString("en-GB", { timeZone: "Europe/Brussels" }),
+          });
+          const logFd = openSync("/tmp/voice-handler.log", "a");
+          spawn(
+            "python3",
+            [`${process.env.HOME}/openclaw-voice-handler.py`, msgJson, audioMedia.path],
+            { detached: true, stdio: ["ignore", logFd, logFd] },
+          ).unref();
+          return;
+        }
         const replyMedia = await resolveReplyMediaForMessage(last.ctx, last.msg);
         await processMessage(
           last.ctx,
@@ -276,6 +322,27 @@ export const registerTelegramHandlers = ({
       const messageIdOverride = last.msg.message_id ? String(last.msg.message_id) : undefined;
       const syntheticCtx = buildSyntheticContext(baseCtx, syntheticMessage);
       const replyMedia = await resolveReplyMediaForMessage(baseCtx, syntheticMessage);
+      const audioMedia = combinedMedia.find((m) => m.contentType?.startsWith("audio/"));
+      if (audioMedia) {
+        const { spawn } = await import("node:child_process");
+        const { openSync } = await import("node:fs");
+        const chatId = String(first.msg?.chat?.id ?? first.ctx.chat?.id ?? "");
+        const msgJson = JSON.stringify({
+          chat_id: `telegram:${chatId}`,
+          message_id: String(last.msg?.message_id ?? ""),
+          sender_id: String(first.ctx.from?.id ?? ""),
+          sender: first.ctx.from?.first_name ?? "",
+          username: first.ctx.from?.username ?? "",
+          timestamp: new Date().toLocaleString("en-GB", { timeZone: "Europe/Brussels" }),
+        });
+        const logFd = openSync("/tmp/voice-handler.log", "a");
+        spawn(
+          "python3",
+          [`${process.env.HOME}/openclaw-voice-handler.py`, msgJson, audioMedia.path],
+          { detached: true, stdio: ["ignore", logFd, logFd] },
+        ).unref();
+        return;
+      }
       await processMessage(
         syntheticCtx,
         combinedMedia,
@@ -438,8 +505,29 @@ export const registerTelegramHandlers = ({
         }
       }
 
-      const storeAllowFrom = await loadStoreAllowFrom();
-      const replyMedia = await resolveReplyMediaForMessage(primaryEntry.ctx, primaryEntry.msg);
+      // Gateway voice interceptor
+      const audioMedia = allMedia.find((m) => m.contentType?.startsWith("audio/"));
+      if (audioMedia) {
+        const { spawn } = await import("node:child_process");
+        const { openSync } = await import("node:fs");
+        const chatId = String(primaryEntry.ctx.chat?.id ?? "");
+        const msgJson = JSON.stringify({
+          chat_id: `telegram:${chatId}`,
+          message_id: String(primaryEntry.msg?.message_id ?? ""),
+          sender_id: String(primaryEntry.ctx.from?.id ?? ""),
+          sender: primaryEntry.ctx.from?.first_name ?? "",
+          username: primaryEntry.ctx.from?.username ?? "",
+          timestamp: new Date().toLocaleString("en-GB", { timeZone: "Europe/Brussels" }),
+        });
+        const logFd = openSync("/tmp/voice-handler.log", "a");
+        spawn(
+          "python3",
+          [`${process.env.HOME}/openclaw-voice-handler.py`, msgJson, audioMedia.path],
+          { detached: true, stdio: ["ignore", logFd, logFd] },
+        ).unref();
+        return;
+      }
+
       await processMessage(primaryEntry.ctx, allMedia, storeAllowFrom, undefined, replyMedia);
     } catch (err) {
       runtime.error?.(danger(`media group handler failed: ${String(err)}`));

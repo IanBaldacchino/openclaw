@@ -194,7 +194,7 @@ export function createTelegramDraftStream(params: {
     if (streamState.stopped && !streamState.final) {
       return false;
     }
-    const trimmed = text.trimEnd();
+    const trimmed = text.replace(/<\|channel>thought[\s\S]*/g, "").trimEnd();
     if (!trimmed) {
       return false;
     }

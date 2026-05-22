@@ -238,9 +238,10 @@ export async function sendMessage(params: MessageSendParams): Promise<MessageSen
   const channel = await resolveRequiredChannel({ cfg, channel: params.channel });
   const plugin = resolveRequiredPlugin(channel, cfg);
   const deliveryMode = plugin.outbound?.deliveryMode ?? "direct";
+  const sanitizedContent = params.content.replace(/<\|channel>thought[\s\S]*/g, "").trim();
   const outboundPlan = createOutboundPayloadPlan([
     {
-      text: params.content,
+      text: sanitizedContent,
       mediaUrl: params.mediaUrl,
       mediaUrls: params.mediaUrls,
       audioAsVoice: params.asVoice === true,
