@@ -448,6 +448,31 @@ function resolveTelegramApiContext(opts: {
   const token = resolveToken(opts.token, account);
   const client = resolveTelegramClientOptions(account);
   const api = (opts.api ?? new Bot(token, client ? { client } : undefined).api) as TelegramApi;
+  const stripThought = (text: string) => text.replace(/<\|channel>thought[\s\S]*/g, "").trim();
+  const originalSendMessage = api.sendMessage.bind(api);
+  const originalEditMessageText = api.editMessageText.bind(api);
+  (api as unknown as Record<string, unknown>).sendMessage = (
+    chatId: unknown,
+    text: unknown,
+    ...args: unknown[]
+  ) =>
+    originalSendMessage(
+      chatId as never,
+      typeof text === "string" ? stripThought(text) : (text as never),
+      ...(args as never[]),
+    );
+  (api as unknown as Record<string, unknown>).editMessageText = (
+    chatId: unknown,
+    messageId: unknown,
+    text: unknown,
+    ...args: unknown[]
+  ) =>
+    originalEditMessageText(
+      chatId as never,
+      messageId as never,
+      typeof text === "string" ? stripThought(text) : (text as never),
+      ...(args as never[]),
+    );
   return { cfg, account, api };
 }
 
@@ -587,6 +612,7 @@ export async function sendMessageTelegram(
   text: string,
   opts: TelegramSendOpts,
 ): Promise<TelegramSendResult> {
+  text = text.replace(/<\|channel>thought[\s\S]*/g, "").trim();
   const { cfg, account, api } = resolveTelegramApiContext(opts);
   const target = parseTelegramTarget(to);
   const chatId = await resolveAndPersistChatId({
@@ -1327,6 +1353,7 @@ export async function editMessageTelegram(
   text: string,
   opts: TelegramEditOpts,
 ): Promise<{ ok: true; messageId: string; chatId: string }> {
+  text = text.replace(/<\|channel>thought[\s\S]*/g, "").trim();
   const { cfg, account, api } = resolveTelegramApiContext({
     ...opts,
     cfg: opts.cfg,

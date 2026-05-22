@@ -14888,6 +14888,11 @@ export const GENERATED_BUNDLED_CHANNEL_CONFIG_METADATA = [
           },
           additionalProperties: false,
         },
+        disableAudioPreflight: {
+          description:
+            "If true, skip automatic voice-note transcription for all inbound audio including DMs.",
+          type: "boolean",
+        },
         network: {
           type: "object",
           properties: {
@@ -15999,6 +16004,11 @@ export const GENERATED_BUNDLED_CHANNEL_CONFIG_METADATA = [
                   },
                 },
                 additionalProperties: false,
+              },
+              disableAudioPreflight: {
+                description:
+                  "If true, skip automatic voice-note transcription for all inbound audio including DMs.",
+                type: "boolean",
               },
               network: {
                 type: "object",

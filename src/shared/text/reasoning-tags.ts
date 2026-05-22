@@ -34,8 +34,14 @@ export function stripReasoningTagsFromText(
   if (!text) {
     return text;
   }
-  if (!QUICK_TAG_RE.test(text)) {
-    return text;
+  // Strip Gemma 4 channel thinking tokens before any other processing
+  text = text.replace(/<\|channel>thought[\s\S]*?<channel\|>/g, "");
+  text = text.replace(/<\|channel>thought[\s\S]*/g, "");
+  text = text.replace(/<\|channel>[^\n]*/g, "");
+  text = text.replace(/<channel\|>/g, "");
+  text = text.replace(/\n{3,}/g, "\n\n");
+  if (!text.trim()) {
+    return "";
   }
 
   const mode = options?.mode ?? "strict";
